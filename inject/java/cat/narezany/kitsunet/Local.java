@@ -1691,7 +1691,7 @@ final class Local {
         add("Сначала подтверди аккаунт, код привяжется к нему.", "Спершу підтверди акаунт, код прив'яжеться до нього.", "Prove your account first, the code will be tied to it.");
         add("Введи код целиком, например ABCD-EFGH-JKLM. Один код можно активировать один раз.", "Введи код повністю, наприклад ABCD-EFGH-JKLM. Один код можна активувати один раз.", "Type the whole code, like ABCD-EFGH-JKLM. Each code works once per person.");
         add("Активировать", "Активувати", "Redeem");
-        add("В коде 12 знаков.", "У коді 12 знаків.", "The code has 12 characters.");
+        add("В коде не меньше 4 знаков.", "У коді щонайменше 4 знаки.", "A code has at least 4 characters.");
         add("Проверяю код...", "Перевіряю код...", "Checking the code...");
         add("Подарок получен", "Подарунок отримано", "Gift received");
         add("Быстрые настройки", "Швидкі налаштування", "Quick settings");

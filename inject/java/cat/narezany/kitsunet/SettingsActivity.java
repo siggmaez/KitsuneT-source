@@ -2607,8 +2607,8 @@ public class SettingsActivity extends Activity {
                 | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         panel.primaryKeepOpen(Local.of("Активировать"), () -> {
             String code = field.getText().toString().trim();
-            if (code.length() < 12) {
-                Screen.say(Local.of("В коде 12 знаков."));
+            if (code.replaceAll("[^A-Za-z0-9]", "").length() < 4) {  // the owner's own words are short
+                Screen.say(Local.of("В коде не меньше 4 знаков."));
                 return;
             }
             panel.busy(true, Local.of("Проверяю код..."));
@@ -6681,7 +6681,7 @@ public class SettingsActivity extends Activity {
             search.setBackgroundColor(skin.page);
             home.root.addView(search);
         }
-        home.version(Version.MOD, Updater.newer(), () -> Updater.check(this, true));
+        home.version(Version.NAME.length() > 0 ? Version.MOD + " · " + Version.NAME : Version.MOD, Updater.newer(), () -> Updater.check(this, true));
         if (FoxAdmin.allowed()) home.row("verified", Local.of("Админка KitsuneT"), null, () -> FoxAdmin.open(this));
 
         home.section("tune", Local.of("Основные настройки"));

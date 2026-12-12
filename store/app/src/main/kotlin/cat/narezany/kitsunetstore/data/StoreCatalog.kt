@@ -71,6 +71,7 @@ object Store {
             patch.getString("url"), patch.getString("sha256"), patch.getLong("size"),
             o.getJSONObject("result").getLong("size"),
             words(o.optJSONObject("notes")),
+            tiktok = tiktokOf(base.getString("name")),
         )
     }
 
@@ -152,13 +153,14 @@ object Store {
                 }
             }
             val info = meta?.let { runCatching { JSONObject(get(it.getString("browser_download_url"))) }.getOrNull() }
+            val tiktok = tiktokOf(info?.optString("base_name").orEmpty())
             fun hash(asset: JSONObject, key: String): String =
                 asset.optString("digest").removePrefix("sha256:").ifEmpty { info?.optString(key).orEmpty() }
             val whole = apk
             if (whole != null) {
                 val sha = hash(whole, "apk_sha256")
                 if (sha.isNotEmpty()) out.add(Release(version, beta, "", "", 0L, emptyList(), "", "", 0L,
-                    whole.optLong("size"), notes, whole.getString("browser_download_url"), sha))
+                    whole.optLong("size"), notes, whole.getString("browser_download_url"), sha, tiktok))
             }
             // updates from earlier releases of the mod: applied to the installed KitsuneT itself,
             // so neither TikTok's original nor the whole apk is needed
@@ -176,7 +178,7 @@ object Store {
                 out.add(Release(version, beta, "KitsuneT " + u.optString("from_version"),
                     u.getString("from_sha256"), u.optLong("from_size"), emptyList(),
                     a.getString("browser_download_url"), sha, a.optLong("size"),
-                    info?.optLong("result_size", whole?.optLong("size") ?: 0L) ?: 0L, notes))
+                    info?.optLong("result_size", whole?.optLong("size") ?: 0L) ?: 0L, notes, tiktok = tiktok))
             }
             val p = patch
             if (p != null && info != null && info.optString("base_sha256").isNotEmpty()) {
@@ -184,7 +186,7 @@ object Store {
                 if (sha.isNotEmpty()) out.add(Release(version, beta, info.optString("base_name", "TikTok"),
                     info.getString("base_sha256"), info.optLong("base_size"), emptyList(),
                     p.getString("browser_download_url"), sha, p.optLong("size"),
-                    info.optLong("result_size", whole?.optLong("size") ?: 0L), notes))
+                    info.optLong("result_size", whole?.optLong("size") ?: 0L), notes, tiktok = tiktok))
             }
         }
         return out
@@ -203,8 +205,9 @@ object Store {
         val out = ArrayList<Release>()
         val result = info.optLong("result_size")
         val apkSha = info.optString("apk_sha256")
+        val tiktok = tiktokOf(info.optString("base_name"))
         if (apkSha.isNotEmpty()) out.add(Release(version, false, "", "", 0L, emptyList(), "", "", 0L,
-            result, notes, root + "KitsuneT.apk", apkSha))
+            result, notes, root + "KitsuneT.apk", apkSha, tiktok))
         val updates = info.optJSONArray("updates") ?: JSONArray()
         for (k in 0 until updates.length()) {
             val u = updates.optJSONObject(k) ?: continue
@@ -212,13 +215,13 @@ object Store {
             out.add(Release(version, false, "KitsuneT " + u.optString("from_version"),
                 u.getString("from_sha256"), u.optLong("from_size"), emptyList(),
                 root + u.optString("asset", "KitsuneT-update.mpatch"), u.getString("patch_sha256"),
-                u.optLong("size"), result, notes))
+                u.optLong("size"), result, notes, tiktok = tiktok))
         }
         if (info.optString("base_sha256").isNotEmpty() && info.optString("patch_sha256").isNotEmpty())
             out.add(Release(version, false, info.optString("base_name", "TikTok"),
                 info.getString("base_sha256"), info.optLong("base_size"), emptyList(),
                 root + "KitsuneT.mpatch", info.getString("patch_sha256"), info.optLong("patch_size"),
-                result, notes))
+                result, notes, tiktok = tiktok))
         return out
     }
 

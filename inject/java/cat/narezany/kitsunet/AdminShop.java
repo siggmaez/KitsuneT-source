@@ -95,6 +95,7 @@ final class AdminShop {
 
     private static void make(final Activity activity) {
         final Panel panel = panel(activity, "Создать промокод");
+        final EditText word = panel.field("Своё слово, например KITSUNE2 (пусто — случайный код)");
         final EditText coins = digits(panel, "Китсу-коины (0 — без коинов)");
         final EditText uses = digits(panel, "Сколько человек могут ввести (0 — без лимита, по умолчанию 1)");
         final EditText count = digits(panel, "Сколько разных кодов (по умолчанию 1)");
@@ -112,6 +113,20 @@ final class AdminShop {
                     "uses", uses.getText().length() == 0 ? 1 : number(uses),
                     "count", count.getText().length() == 0 ? 1 : number(count),
                     "badges", ticked(badges), "presents", ticked(gifts));
+            // one chosen word is one code; the server ignores the count then
+            String chosen = word.getText().toString().trim();
+            if (chosen.length() > 0) {
+                if (chosen.replaceAll("[^A-Za-z0-9]", "").length() != chosen.replaceAll("[ -]", "").length()
+                        || chosen.replaceAll("[^A-Za-z0-9]", "").length() < 4 || chosen.length() > 24) {
+                    Screen.say("Слово: от 4 до 24 латинских букв и цифр");
+                    return;
+                }
+                try {
+                    order.put("code", chosen);
+                } catch (org.json.JSONException impossible) {
+                    return;
+                }
+            }
             if (order.optInt("coins") == 0 && order.optJSONArray("badges").length() == 0
                     && order.optJSONArray("presents").length() == 0) {
                 Screen.say("Выберите, что даёт код");
@@ -222,6 +237,7 @@ final class AdminShop {
                 }
                 if (answer.code == 403) Screen.say("Сервер не признал вас владельцем. Подтвердите аккаунт заново.");
                 else if (answer.code == 404) Screen.say("Не найдено: проверьте юзернейм");
+                else if (answer.code == 409) Screen.say("Такой код уже есть");
                 else if (answer.code == 402) Screen.say("У аккаунта нет столько коинов");
                 else Screen.say("Не получилось: " + (said == null ? "нет связи с сервером" : said.optString("error")));
             });

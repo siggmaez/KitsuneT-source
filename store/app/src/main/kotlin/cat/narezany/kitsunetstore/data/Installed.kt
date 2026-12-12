@@ -16,7 +16,7 @@ sealed class Installed {
      * The mod; which version, when that is known. Releases from before the
      * patcher do not say, and [sure] is false while it is still being found out.
      */
-    data class Ours(val version: String?, val sure: Boolean = true) : Installed()
+    data class Ours(val version: String?, val sure: Boolean = true, val tiktok: String? = null) : Installed()
 
     /**
      * The app as its own maker signed it. Android will not put the mod over
@@ -47,7 +47,9 @@ sealed class Installed {
             }
             // KitsuneT says its version in its own key; builds from before the rename used MargyT's
             val said = (info.metaData?.get(VERSION) ?: info.metaData?.get(OLD_VERSION))?.toString()
-            if (!said.isNullOrEmpty()) return Ours(said)
+            // the app's versionName is TikTok's own
+            val tiktok = try { manager.getPackageInfo(mod.packageName, 0).versionName } catch (gone: Exception) { null }
+            if (!said.isNullOrEmpty()) return Ours(said, tiktok = tiktok)
             if (mod.ownPackage) {
                 // A mod that does not say which version it is, is known by
                 // its file: the same bytes as a release are that release.
@@ -62,7 +64,7 @@ sealed class Installed {
             // a release from before it said: known by MargyT's key. The store
             // used to share that key and compared against itself; it has its
             // own now, so the key is named here
-            return if (signedBy(manager, mod.packageName, MARGYT_KEY)) Ours(null) else Theirs
+            return if (signedBy(manager, mod.packageName, MARGYT_KEY)) Ours(null, tiktok = tiktok) else Theirs
         }
 
         /** SHA-256 of the certificate MargyT's releases are signed with. */
@@ -129,11 +131,20 @@ object ApkHashes {
 
 /** Where a mod stands for this person: what they have and what they could have. */
 data class Standing(val mod: Mod, val installed: Installed, val latest: Release?) {
+    /** The mod is there but on an older TikTok: it is removed and the new one installed. */
+    val oldTikTok: Boolean
+        get() {
+            val have = (installed as? Installed.Ours)?.tiktok ?: return false
+            val wanted = latest?.tiktok.orEmpty()
+            return wanted.isNotEmpty() && Versions.compare(wanted, have) > 0
+        }
+
     val outdated: Boolean
         get() {
             val have = installed as? Installed.Ours ?: return false
             val newest = latest ?: return false
             if (!have.sure) return false
+            if (oldTikTok) return true
             return have.version == null || Versions.compare(newest.version, have.version) > 0
         }
 

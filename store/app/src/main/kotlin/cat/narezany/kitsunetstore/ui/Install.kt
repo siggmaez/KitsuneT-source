@@ -82,6 +82,7 @@ fun standingText(words: Strings, standing: Standing): String {
         installed is Installed.Theirs -> words.originalInstalled
         installed is Installed.Nothing -> words.notInstalled
         installed is Installed.Ours && !installed.sure -> words.installedSome
+        standing.oldTikTok && latest != null -> words.oldTikTok((installed as Installed.Ours).tiktok.orEmpty(), latest.tiktok)
         standing.outdated && latest != null -> words.updateTo(latest.version)
         installed is Installed.Ours && installed.version != null -> words.installed(installed.version)
         else -> words.installedOld
@@ -106,14 +107,14 @@ fun InstallPanel(mod: Mod, standing: Standing) {
     val mine = (state as? Engine.State.Ready)?.takeIf { it.mod.id == mod.id }
     LaunchedEffect(looked, mine) {
         val have = (standing.installed as? Installed.Ours)?.version
-        if (mine != null && have != null && Versions.compare(have, mine.release.version) >= 0) {
+        if (mine != null && have != null && !standing.oldTikTok && Versions.compare(have, mine.release.version) >= 0) {
             Engine.done(context)
         }
     }
 
     fun install(apk: java.io.File) {
         when {
-            standing.installed is Installed.Theirs -> removing = true
+            standing.installed is Installed.Theirs || standing.oldTikTok -> removing = true
             !Launch.canInstall(context) -> Launch.allowInstalls(context)
             else -> Launch.install(context, apk)
         }
@@ -309,8 +310,8 @@ fun InstallPanel(mod: Mod, standing: Standing) {
     if (removing) {
         AlertDialog(
             onDismissRequest = { removing = false },
-            title = { Text(words.removeOriginalTitle) },
-            text = { Text(words.removeOriginalText) },
+            title = { Text(if (standing.oldTikTok) words.removeOldTitle else words.removeOriginalTitle) },
+            text = { Text(if (standing.oldTikTok) words.removeOldText else words.removeOriginalText) },
             confirmButton = {
                 FilledTonalButton(onClick = { removing = false; Launch.remove(context, mod.packageName) }) {
                     Text(words.remove)

@@ -20,6 +20,8 @@ data class Release(
     /** For a mod handed out whole rather than as a patch: where its apk is, and its hash. */
     val apkUrl: String = "",
     val apkSha256: String = "",
+    /** The version of TikTok this release is made of, or "" when it does not say. */
+    val tiktok: String = "",
 ) {
     val whole: Boolean get() = apkUrl.isNotEmpty()
 }
@@ -43,6 +45,9 @@ data class Mod(
 
 data class PatcherRelease(val version: String, val url: String, val sha256: String, val size: Long,
                           val notes: Map<String, String>)
+
+/** "TikTok 47.9.3" to "47.9.3"; "" for any other base. */
+fun tiktokOf(base: String): String = if (base.startsWith("TikTok ")) base.removePrefix("TikTok ").trim() else ""
 
 object Versions {
     /** Dotted versions by their numbers: 0.9 is behind 0.15. */

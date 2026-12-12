@@ -25,7 +25,7 @@ export function freshCode(random = crypto.getRandomValues.bind(crypto)) {
 /** "abcd efgh jklm" to "ABCD-EFGH-JKLM", or "" when it cannot be a code. */
 export function tidy(code) {
   const plain = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  if (plain.length !== PARTS * PART) return "";
+  if (plain.length !== PARTS * PART) return plain.length >= 4 && plain.length <= 24 ? plain : "";  // a word the owner chose
   return [...Array(PARTS)].map((_, i) => plain.slice(i * PART, (i + 1) * PART)).join("-");
 }
 
@@ -37,7 +37,13 @@ export async function make(db, f, now, makeCode = freshCode) {
   const usesMax = Math.max(0, Math.min(1000000, Math.trunc(Number(f.uses ?? 1))));
   const count = Math.max(1, Math.min(500, Math.trunc(Number(f.count ?? 1))));
   const made = [];
-  for (let tries = 0; made.length < count && tries < count * 10; tries++) {
+  // a word of the owner's choosing: one code, or nothing
+  if (f.code) {
+    const word = tidy(f.code);
+    if (!word) return [400, { error: "a code is 4 to 24 letters and digits" }];
+    makeCode = () => word;
+  }
+  for (let tries = 0; made.length < (f.code ? 1 : count) && tries < (f.code ? 1 : count * 10); tries++) {
     const code = makeCode();
     try {
       await db.prepare(
@@ -48,6 +54,7 @@ export async function make(db, f, now, makeCode = freshCode) {
       // the same code twice: another one
     }
   }
+  if (f.code && !made.length) return [409, { error: "such a code already exists" }];
   return [200, { codes: made }];
 }
 
