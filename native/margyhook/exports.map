@@ -1,0 +1,6 @@
+{
+  global:
+    Java_cat_narezany_margyt_Lsp_*;
+  local:
+    *;
+};

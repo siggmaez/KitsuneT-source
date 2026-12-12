@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><defs><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#E0A81C"/></linearGradient>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7B2FF7"/><stop offset="1" stop-color="#F107A3"/></linearGradient>
+<linearGradient id="goldring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#C58A12"/></linearGradient>
+<linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3F5F8"/><stop offset="1" stop-color="#8E98A6"/></linearGradient>
+<linearGradient id="bronze" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E8A56B"/><stop offset="1" stop-color="#8A4B1F"/></linearGradient>
+<linearGradient id="heart" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF7AB8"/><stop offset="1" stop-color="#E5195E"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#bg)"/><g transform="translate(256 262) scale(0.92) translate(-256 -270)"><g id="fox">
+<path d="M104 118 L196 212 L116 276 Z" fill="#F28C28"/><path d="M126 166 L178 220 L134 250 Z" fill="#7A3B1E"/>
+<path d="M408 118 L316 212 L396 276 Z" fill="#F28C28"/><path d="M386 166 L334 220 L378 250 Z" fill="#7A3B1E"/>
+<path d="M118 252 Q256 188 394 252 Q414 334 342 402 Q302 442 256 452 Q210 442 170 402 Q98 334 118 252 Z" fill="#F7A23B"/>
+<path d="M146 332 Q200 296 256 338 Q312 296 366 332 Q334 412 256 452 Q178 412 146 332 Z" fill="#FFF6EA"/>
+<ellipse cx="200" cy="322" rx="14" ry="20" fill="#2B1A12"/><ellipse cx="312" cy="322" rx="14" ry="20" fill="#2B1A12"/>
+<circle cx="204" cy="314" r="5" fill="#fff"/><circle cx="316" cy="314" r="5" fill="#fff"/>
+<ellipse cx="256" cy="420" rx="17" ry="12" fill="#2B1A12"/>
+<path d="M256 432 Q244 446 230 440 M256 432 Q268 446 282 440" stroke="#2B1A12" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M194 218 L186 128 L224 166 L256 106 L288 166 L326 128 L318 218 Z" fill="url(#gold)" stroke="#B8860B" stroke-width="4" stroke-linejoin="round"/>
+<rect x="194" y="198" width="124" height="20" rx="4" fill="#E8B923" stroke="#B8860B" stroke-width="4"/>
+<circle cx="256" cy="190" r="8" fill="#E5195E"/><circle cx="222" cy="206" r="5" fill="#3DA5FF"/><circle cx="290" cy="206" r="5" fill="#3DA5FF"/>
+<circle cx="186" cy="128" r="7" fill="#FFE27A"/><circle cx="326" cy="128" r="7" fill="#FFE27A"/><circle cx="256" cy="106" r="8" fill="#FFE27A"/>
+</g></g></svg>

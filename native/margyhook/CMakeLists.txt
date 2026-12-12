@@ -1,0 +1,10 @@
+cmake_minimum_required(VERSION 3.28)
+project(margyhook C CXX)
+set(CMAKE_CXX_STANDARD 23)
+
+set(XDL ${DEPS}/shadowhook/shadowhook/src/main/cpp/third_party/xdl)
+add_library(margyhook SHARED margyhook.cpp xdl_prefix.c ${XDL}/xdl_iterate.c ${XDL}/xdl_linker.c ${XDL}/xdl_lzma.c ${XDL}/xdl_util.c)
+target_include_directories(margyhook PRIVATE ${XDL} ${DEPS}/fork/lsplant/src/main/jni/include)
+target_compile_options(margyhook PRIVATE -Os -w)
+target_link_libraries(margyhook PRIVATE ${LSP_OUT}/liblsplant_static.a ${LSP_OUT}/external/dex_builder/libdex_builder_static.a log z dl)
+target_link_options(margyhook PRIVATE -Wl,--gc-sections -Wl,--exclude-libs,ALL -Wl,-z,max-page-size=16384 -Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports.map)

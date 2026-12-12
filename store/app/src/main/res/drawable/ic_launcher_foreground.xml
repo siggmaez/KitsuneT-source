@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- an original fox head, drawn for KitsuStore -->
+    <!-- the head, lit side -->
+    <path android:fillColor="#FF8A3D"
+        android:pathData="M30,30 L46,45 L62,45 L78,30 L81,61 L54,82 L27,61 Z"/>
+    <!-- the shaded side, for a facet of depth -->
+    <path android:fillColor="#E8702B"
+        android:pathData="M54,45 L62,45 L78,30 L81,61 L54,82 Z"/>
+    <!-- inside the ears -->
+    <path android:fillColor="#FFD9BC" android:pathData="M33,36 L43,46 L37,50 Z"/>
+    <path android:fillColor="#F2C3A0" android:pathData="M75,36 L65,46 L71,50 Z"/>
+    <!-- a pale stripe down the forehead -->
+    <path android:fillColor="#FFB07A" android:pathData="M50,45 L58,45 L55,58 L53,58 Z"/>
+    <!-- fluffy cheeks -->
+    <path android:fillColor="#FFFFFF" android:pathData="M27,61 L38,58 L35,66 L31,64 Z"/>
+    <path android:fillColor="#EDEDED" android:pathData="M81,61 L70,58 L73,66 L77,64 Z"/>
+    <!-- the white muzzle -->
+    <path android:fillColor="#FFFFFF" android:pathData="M39,60 L54,80 L54,66 Z"/>
+    <path android:fillColor="#EDEDED" android:pathData="M69,60 L54,80 L54,66 Z"/>
+    <!-- almond eyes -->
+    <path android:fillColor="#1B1F2A" android:pathData="M41,53 L50,51 L48,57 Z"/>
+    <path android:fillColor="#1B1F2A" android:pathData="M67,53 L58,51 L60,57 Z"/>
+    <!-- a glint in each eye -->
+    <path android:fillColor="#FFFFFF" android:pathData="M47,53.2m-0.9,0a0.9,0.9 0 1,0 1.8,0a0.9,0.9 0 1,0 -1.8,0"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M61,53.2m-0.9,0a0.9,0.9 0 1,0 1.8,0a0.9,0.9 0 1,0 -1.8,0"/>
+    <!-- the nose -->
+    <path android:fillColor="#1B1F2A" android:pathData="M51,73 L57,73 L54,77.5 Z"/>
+</vector>

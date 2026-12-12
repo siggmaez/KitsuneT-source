@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><defs><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#E0A81C"/></linearGradient>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7B2FF7"/><stop offset="1" stop-color="#F107A3"/></linearGradient>
+<linearGradient id="goldring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE27A"/><stop offset="1" stop-color="#C58A12"/></linearGradient>
+<linearGradient id="silver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F3F5F8"/><stop offset="1" stop-color="#8E98A6"/></linearGradient>
+<linearGradient id="bronze" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E8A56B"/><stop offset="1" stop-color="#8A4B1F"/></linearGradient>
+<linearGradient id="heart" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF7AB8"/><stop offset="1" stop-color="#E5195E"/></linearGradient></defs><circle cx="256" cy="256" r="246" fill="url(#silver)"/><circle cx="256" cy="256" r="222" fill="#1D1A2E"/>
+<path d="M118 180 L168 74 L244 150 Z" fill="#F7A23B"/><path d="M394 180 L344 74 L268 150 Z" fill="#F7A23B"/>
+<path d="M146 164 L172 104 L216 148 Z" fill="#7A3B1E"/><path d="M366 164 L340 104 L296 148 Z" fill="#7A3B1E"/>
+<path d="M256 420 C140 330 100 270 100 220 C100 170 140 140 186 140 C220 140 244 160 256 186 C268 160 292 140 326 140 C372 140 412 170 412 220 C412 270 372 330 256 420 Z" fill="url(#heart)"/>
+<path d="M150 214 Q170 196 192 214 M320 214 Q342 196 362 214" stroke="#2B1A12" stroke-width="9" fill="none" stroke-linecap="round"/>
+<ellipse cx="256" cy="262" rx="15" ry="11" fill="#2B1A12"/><path d="M256 273 Q246 286 232 281 M256 273 Q266 286 280 281" stroke="#2B1A12" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M170 140 Q190 150 206 140" stroke="#FFC2DD" stroke-width="8" fill="none" stroke-linecap="round" opacity=".7"/></svg>
