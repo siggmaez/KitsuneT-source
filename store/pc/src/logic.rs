@@ -73,6 +73,12 @@ pub fn pick_file(names: &[String]) -> Option<usize> {
     best.map(|(_, i)| i)
 }
 
+/// A patch for the PC: a name like "app.tgpcpatch". The phone's kind ("app.tgapatch") is not offered here.
+pub fn is_pc_patch(name: &str) -> bool {
+    let n = name.to_lowercase();
+    n.ends_with("pcpatch") && n.contains('.')
+}
+
 /// The repository's releases that fit the tag format, newest first, each with the file to download.
 pub fn releases_of(list: &Value, format: &str) -> Vec<Value> {
     let tag = tag_regex(format);
@@ -85,14 +91,23 @@ pub fn releases_of(list: &Value, format: &str) -> Vec<Value> {
         let version = m[1].to_string();
         let assets: Vec<&Value> = r["assets"].as_array().map(|a| a.iter().collect()).unwrap_or_default();
         let names: Vec<String> = assets.iter().map(|a| a["name"].as_str().unwrap_or("").to_string()).collect();
-        let Some(i) = pick_file(&names) else { continue };
-        let f = assets[i];
+        // patches made for the PC store: any name ending in "pcpatch" (.tgpcpatch, .kpcpatch ...)
+        let patches: Vec<Value> = assets.iter().filter(|a| is_pc_patch(a["name"].as_str().unwrap_or(""))).map(|a| json!({
+            "name": a["name"], "url": a["browser_download_url"], "size": a["size"].as_u64().unwrap_or(0),
+            "sha256": a["digest"].as_str().unwrap_or("").trim_start_matches("sha256:"),
+        })).collect();
+        let file = pick_file(&names).map(|i| assets[i]);
+        if file.is_none() && patches.is_empty() {
+            continue;
+        }
+        let f = file.cloned().unwrap_or(Value::Null);
         out.push((version.clone(), json!({
             "version": version,
             "beta": r["prerelease"].as_bool().unwrap_or(false),
             "notes": r["body"].as_str().unwrap_or("").trim(),
             "name": f["name"], "url": f["browser_download_url"], "size": f["size"].as_u64().unwrap_or(0),
             "sha256": f["digest"].as_str().unwrap_or("").trim_start_matches("sha256:"),
+            "patches": patches,
         })));
     }
     out.sort_by(|a, b| compare(&b.0, &a.0));
@@ -174,6 +189,20 @@ mod tests {
         assert_eq!(versions, ["1.11.0", "1.10.0", "1.9.0"]);
         assert_eq!(got[0]["beta"], true);
         assert_eq!(got[0]["sha256"], "ab");
+    }
+
+    #[test]
+    fn pc_patches_are_told_from_the_phones() {
+        assert!(is_pc_patch("Telegram.tgpcpatch") && is_pc_patch("x.KPCPATCH"));
+        assert!(!is_pc_patch("Telegram.tgapatch") && !is_pc_patch("a.kpatch") && !is_pc_patch("pcpatch"));
+        let list = json!([{"tag_name": "v1.0.0", "assets": [
+            {"name": "t.tgapatch", "browser_download_url": "https://h/a", "size": 1},
+            {"name": "t.tgpcpatch", "browser_download_url": "https://h/p", "size": 2, "digest": "sha256:cd"}]}]);
+        let got = releases_of(&list, "vX.X.X");
+        assert_eq!(got.len(), 1);
+        assert!(got[0]["url"].is_null());
+        assert_eq!(got[0]["patches"].as_array().unwrap().len(), 1);
+        assert_eq!(got[0]["patches"][0]["sha256"], "cd");
     }
 
     #[test]

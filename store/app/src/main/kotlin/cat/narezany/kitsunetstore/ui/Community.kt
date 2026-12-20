@@ -297,9 +297,9 @@ private fun RepoAppForm(admin: Boolean, sent: () -> Unit) {
     Box {
         Text(words.t("Приложение из репозитория", "Застосунок із репозиторію", "App from a repository"),
             style = MaterialTheme.typography.titleMedium)
-        Text(words.t("Версии берутся из релизов репозитория: apk и/или патч .kpatch / .mpatch. Новая версия не требует ничего здесь.",
-            "Версії беруться з релізів репозиторію: apk та/або патч .kpatch / .mpatch.",
-            "Versions come from the repository's releases: an apk and/or a .kpatch / .mpatch patch."),
+        Text(words.t("Версии берутся из релизов репозитория: apk и/или патч (любой файл *patch: .kpatch, .mpatch, .tgapatch). Новая версия не требует ничего здесь.",
+            "Версії беруться з релізів репозиторію: apk та/або патч (будь-який файл *patch).",
+            "Versions come from the repository's releases: an apk and/or a patch (any *patch file: .kpatch, .mpatch, .tgapatch)."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (done.isNotEmpty()) Text(done, color = MaterialTheme.colorScheme.primary)
         if (result.isNotEmpty()) Text(said(result), color = MaterialTheme.colorScheme.error)

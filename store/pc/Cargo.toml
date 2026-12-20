@@ -1,6 +1,6 @@
 [package]
 name = "kitsustore-pc"
-version = "1.1.0"
+version = "1.2.0"
 edition = "2021"
 description = "KitsuStore for Windows: plugins, apps for PC, reviews, publishing and the admin desk"
 license = "GPL-3.0-or-later"
@@ -18,6 +18,9 @@ futures-util = "0.3"
 sha2 = "0.10"
 hex = "0.4"
 regex = "1"
+flate2 = { version = "1", default-features = false, features = ["zlib"] }
+xz2 = "0.1"
+zip = { version = "2", default-features = false }
 base64 = "0.22"
 rfd = "0.15"
 open = "5"

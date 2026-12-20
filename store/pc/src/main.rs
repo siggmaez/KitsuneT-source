@@ -3,6 +3,7 @@
 //! The page (ui/) reaches nothing but the commands below.
 
 mod logic;
+mod patch;
 
 use base64::Engine as _;
 use futures_util::StreamExt;
@@ -143,48 +144,129 @@ fn stale(cached: &Option<(Instant, Value)>, format: &str, error: String) -> Valu
     }
 }
 
-/// Downloads a file into the Downloads folder, checks it against its hash and tells the page how far it is.
-#[tauri::command]
-async fn download(app: tauri::AppHandle, store: State<'_, Store>, url: String, name: String, sha256: String, size: u64) -> Result<Value, ()> {
-    if !is_https(&url) {
-        return Ok(json!({"error": "https only"}));
+/// Fetches [url] into [dest], checking it against its hash and telling the page how far it is.
+async fn fetch(app: &tauri::AppHandle, http: &reqwest::Client, url: &str, dest: &Path, sha256: &str, size: u64, phase: &str) -> Result<(), String> {
+    if !is_https(url) {
+        return Err("https only".into());
     }
-    let file = downloads().join(safe_name(&name));
-    let part = file.with_extension("part");
-    let r = match store.http.get(&url).timeout(Duration::from_secs(3600)).send().await {
+    let part = dest.with_extension("part");
+    let r = match http.get(url).timeout(Duration::from_secs(3600)).send().await {
         Ok(r) if r.status().is_success() => r,
-        Ok(r) => return Ok(json!({"error": format!("host {}", r.status().as_u16())})),
-        Err(_) => return Ok(json!({"error": "offline"})),
+        Ok(r) => return Err(format!("host {}", r.status().as_u16())),
+        Err(_) => return Err("offline".into()),
     };
     let total = r.content_length().filter(|n| *n > 0).unwrap_or(size);
-    let Ok(mut out) = tokio::fs::File::create(&part).await else { return Ok(json!({"error": "no room to save"})) };
+    let mut out = tokio::fs::File::create(&part).await.map_err(|_| "no room to save".to_string())?;
     let mut hash = Sha256::new();
     let mut done = 0u64;
     let mut stream = r.bytes_stream();
     while let Some(chunk) = stream.next().await {
-        let Ok(chunk) = chunk else {
-            let _ = tokio::fs::remove_file(&part).await;
-            return Ok(json!({"error": "offline"}));
+        let chunk = match chunk {
+            Ok(c) => c,
+            Err(_) => {
+                let _ = tokio::fs::remove_file(&part).await;
+                return Err("offline".into());
+            }
         };
         hash.update(&chunk);
         if out.write_all(&chunk).await.is_err() {
             let _ = tokio::fs::remove_file(&part).await;
-            return Ok(json!({"error": "no room to save"}));
+            return Err("no room to save".into());
         }
         done += chunk.len() as u64;
-        let _ = app.emit("progress", json!({"url": url, "done": done, "total": total}));
+        let _ = app.emit("progress", json!({"url": url, "done": done, "total": total, "phase": phase}));
     }
     let _ = out.flush().await;
     drop(out);
     if !sha256.is_empty() && hex::encode(hash.finalize()) != sha256.to_lowercase() {
         let _ = tokio::fs::remove_file(&part).await;
-        return Ok(json!({"error": "the file did not arrive whole"}));
+        return Err("the file did not arrive whole".into());
     }
-    let _ = tokio::fs::remove_file(&file).await;
-    if tokio::fs::rename(&part, &file).await.is_err() {
-        return Ok(json!({"error": "no room to save"}));
+    let _ = tokio::fs::remove_file(dest).await;
+    tokio::fs::rename(&part, dest).await.map_err(|_| "no room to save".to_string())
+}
+
+/// Downloads a file into the Downloads folder.
+#[tauri::command]
+async fn download(app: tauri::AppHandle, store: State<'_, Store>, url: String, name: String, sha256: String, size: u64) -> Result<Value, ()> {
+    let file = downloads().join(safe_name(&name));
+    Ok(match fetch(&app, &store.http, &url, &file, &sha256, size, "download").await {
+        Ok(()) => json!({"path": file.to_string_lossy()}),
+        Err(e) => json!({"error": e}),
+    })
+}
+
+fn originals() -> PathBuf {
+    dirs::config_dir().unwrap_or_else(|| PathBuf::from(".")).join("KitsuStore").join("originals")
+}
+
+/// The original a patch is made from, if it is already on this computer: the one remembered for it, then
+/// files of the right size in Downloads and in the store's own folder, checked by hash.
+fn find_original(store: &Store, about: &patch::About) -> Option<PathBuf> {
+    let key = format!("orig:{}", about.base_sha256);
+    let mut tried: Vec<PathBuf> = Vec::new();
+    if let Some(p) = store.settings.lock().unwrap().get(&key).and_then(|v| v.as_str()) {
+        tried.push(PathBuf::from(p));
     }
-    Ok(json!({"path": file.to_string_lossy()}))
+    for folder in [downloads(), originals()] {
+        if let Ok(list) = std::fs::read_dir(folder) {
+            tried.extend(list.flatten().map(|e| e.path()));
+        }
+    }
+    tried.into_iter().find(|p| {
+        p.is_file()
+            && std::fs::metadata(p).map(|m| m.len()).ok() == Some(about.base_size)
+            && patch::sha256_file(p).ok().map(|h| h == about.base_sha256.to_lowercase()).unwrap_or(false)
+    })
+}
+
+/// Makes the new version from a patch and the original: the patch is fetched, the original is looked for on
+/// this computer, and if it is not there the page is told to ask for it ({"need": {...}}) and calls again with [original].
+#[tauri::command]
+async fn update_with_patch(app: tauri::AppHandle, store: State<'_, Store>, url: String, sha256: String, size: u64, name: String, original: Option<String>) -> Result<Value, ()> {
+    let folder = dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("KitsuStore").join("patches");
+    let _ = std::fs::create_dir_all(&folder);
+    let file = folder.join(safe_name(&format!("{}.pcpatch", if sha256.is_empty() { name.clone() } else { sha256.clone() })));
+    if !file.exists() || (!sha256.is_empty() && patch::sha256_file(&file).ok().as_deref() != Some(&sha256.to_lowercase())) {
+        if let Err(e) = fetch(&app, &store.http, &url, &file, &sha256, size, "download").await {
+            return Ok(json!({"error": e}));
+        }
+    }
+    let about = match patch::about(&file) {
+        Ok(a) => a,
+        Err(e) => return Ok(json!({"error": e})),
+    };
+    let base = match original.as_deref().map(PathBuf::from).or_else(|| find_original(&store, &about)) {
+        Some(p) => p,
+        None => return Ok(json!({"need": {"size": about.base_size, "sha256": about.base_sha256}})),
+    };
+    let ext = base.extension().map(|e| format!(".{}", e.to_string_lossy())).unwrap_or_default();
+    let stem = safe_name(&name);
+    let out = downloads().join(if stem.to_lowercase().ends_with(&ext.to_lowercase()) { stem } else { format!("{stem}{ext}") });
+    let (patch_file, base_file, out_file) = (file.clone(), base.clone(), out.clone());
+    let sender = app.clone();
+    let tag = url.clone();
+    let made = tokio::task::spawn_blocking(move || {
+        patch::apply(&base_file, &patch_file, &out_file, &|done, total| {
+            let _ = sender.emit("progress", json!({"url": tag, "done": done, "total": total, "phase": "make"}));
+        })
+    })
+    .await;
+    match made {
+        Ok(Ok(())) => {
+            let mut s = store.settings.lock().unwrap();
+            s.insert(format!("orig:{}", about.base_sha256), json!(base.to_string_lossy()));
+            store.save(&s);
+            Ok(json!({"path": out.to_string_lossy()}))
+        }
+        Ok(Err(e)) => Ok(json!({"error": e, "original": original.is_some()})),
+        Err(_) => Ok(json!({"error": "the patch did not run"})),
+    }
+}
+
+#[tauri::command]
+async fn pick_original() -> Option<String> {
+    tokio::task::spawn_blocking(|| rfd::FileDialog::new().pick_file().map(|p| p.to_string_lossy().to_string())).await.ok().flatten()
 }
 
 /// Only what this store downloaded: the Downloads folder itself, no walking out of it.
@@ -311,7 +393,7 @@ fn main() {
     tauri::Builder::default()
         .manage(Store::load())
         .invoke_handler(tauri::generate_handler![
-            settings_get, settings_set, server, plugin_send, releases, download, open_path, show_path, open_link,
+            settings_get, settings_set, server, plugin_send, releases, download, update_with_patch, pick_original, open_path, show_path, open_link,
             pick_image, pick_plugin, tg_start, tg_poll, tg_out, who
         ])
         .setup(|app| {

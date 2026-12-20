@@ -39,10 +39,17 @@ const WORDS = {
       "a png or jpeg picture": "Нужна иконка (png или jpeg)",
       "this plugin belongs to someone else": "Этот плагин уже выложил другой человек",
       "the file did not arrive whole": "Файл дошёл не целиком, попробуйте ещё раз",
+      "what was made is not the release": "Результат не совпал с релизом: патч не для этого файла или собран иначе",
+      "this is not the file the patch is for": "Этот файл не подходит для патча",
+      "the build's compressor is needed to make this file exactly": "Этот патч нельзя собрать на ПК: файл сжат другим сжатием",
+      "no room to save": "Не удалось сохранить файл (нет места?)",
       "a name and an https link": "Нужны название и ссылка https://…",
       "only an admin": "Только для админов",
     },
     failed: "Не получилось: ",
+    withPatch: "Обновить патчем", patchHelp: "Маленький файл вместо целой программы: нужен оригинал, с которого сделан патч.",
+    needOriginal: "Нужен оригинал, с которого сделан патч (", pickOriginal: "Выбрать оригинал",
+    wrongOriginal: "Этот файл не подходит для патча", making: "Собираю…",
     home: "Главная", free: "Бесплатно", seeAll: "Все", searchAll: "Поиск приложений и плагинов",
     heroTitle: "Всё для KitsuneT в одном месте", heroText: "Приложения для ПК, плагины для мода, отзывы и обновления.",
     newPlugins: "Свежие плагины", results: "Результаты поиска", system: "Как в системе", app1: "Приложение", plugin1: "Плагин",
@@ -71,6 +78,9 @@ const WORDS = {
     openLink: "Open the link", noReleases: "This repository has no release for Windows",
     adminOnly: "Admins only",
     err: {}, failed: "Failed: ",
+    withPatch: "Update with a patch", patchHelp: "A small file instead of the whole program: it needs the original the patch was made from.",
+    needOriginal: "The original the patch was made from is needed (", pickOriginal: "Pick the original",
+    wrongOriginal: "This file does not fit the patch", making: "Making…",
     home: "Home", free: "Free", seeAll: "See all", searchAll: "Search apps and plugins",
     heroTitle: "Everything for KitsuneT in one place", heroText: "PC apps, plugins for the mod, reviews and updates.",
     newPlugins: "Fresh plugins", results: "Search results", system: "System", app1: "App", plugin1: "Plugin",
@@ -111,6 +121,35 @@ window.kitsu.onProgress((p) => {
   const bar = bars.get(p.url);
   if (bar && p.total) bar.style.width = Math.min(100, (p.done / p.total) * 100) + "%";
 });
+
+/** A button that makes the new version from a patch and the original the person has. */
+function patchButton(app, release, patch) {
+  const box = h("div", {});
+  const out = h("div", { class: "small dim" });
+  const bar = h("i", {});
+  bars.set(patch.url, bar);
+  const name = `${app.name} ${release.version}`;
+  const finish = (got) => out.replaceChildren(w("saved") + got.path + " ",
+    h("button", { class: "link", onclick: () => window.kitsu.openPath(got.path) }, w("open")), " ",
+    h("button", { class: "link", onclick: () => window.kitsu.showPath(got.path) }, w("folder")));
+  const run = async (original) => {
+    button.disabled = true;
+    out.textContent = w("making");
+    box.querySelector(".bar")?.remove();
+    box.append(h("div", { class: "bar" }, bar));
+    const got = await window.kitsu.updateWithPatch(patch.url, patch.sha256, patch.size, name, original);
+    box.querySelector(".bar")?.remove();
+    button.disabled = false;
+    if (got.need) {
+      out.replaceChildren(w("needOriginal") + size(got.need.size) + ") ",
+        h("button", { class: "link", onclick: async () => { const f = await window.kitsu.pickOriginal(); if (f) run(f); } }, w("pickOriginal")));
+    } else if (got.error) out.replaceChildren(h("span", { class: "err" }, said(got.error)));
+    else finish(got);
+  };
+  const button = h("button", { class: "b alt", onclick: () => run(null), title: w("patchHelp") }, `${w("withPatch")} · ${size(patch.size)}`);
+  box.append(button, out);
+  return box;
+}
 
 /** A button that downloads a file and then offers to open it. */
 function downloadButton({ url, name, sha256, size: bytes, label, run }) {
@@ -159,10 +198,11 @@ async function appView(a) {
   else if (!got.releases.length) versions.replaceChildren(h("p", { class: "dim" }, w("noReleases")));
   else versions.replaceChildren(...got.releases.map((r, i) => h("div", { class: "card field" },
     h("div", { class: "row" }, h("b", {}, r.version), r.beta ? h("span", { class: "tag" }, w("beta")) : null,
-      h("span", { class: "dim small" }, r.name + (r.size ? " · " + size(r.size) : ""))),
+      r.url ? h("span", { class: "dim small" }, r.name + (r.size ? " · " + size(r.size) : "")) : null),
     r.notes ? h("div", { class: "notes" }, r.notes.slice(0, 1500)) : null,
-    h("div", { class: "field" }, downloadButton({ url: r.url, name: r.name, sha256: r.sha256, size: r.size,
-      label: i === 0 ? w("install") : w("download"), run: true })))));
+    r.url ? h("div", { class: "field" }, downloadButton({ url: r.url, name: r.name, sha256: r.sha256, size: r.size,
+      label: i === 0 ? w("install") : w("download"), run: true })) : null,
+    ...(r.patches || []).map((p) => h("div", { class: "field" }, patchButton(a, r, p))))));
   page.append(await reviews("app-" + a.id));
 }
 
@@ -381,7 +421,7 @@ function settingsView() {
     h("div", { class: "switch" }, h("span", {}, w("theme")), chips("theme", state.theme, [["system", w("system")], ["light", w("light")], ["dark", w("dark")]])),
     h("div", { class: "switch" }, h("span", {}, w("showUnverified")),
       h("input", { type: "checkbox", checked: state.unverified, onchange: async (e) => { state.unverified = e.target.checked; await window.kitsu.setSettings({ unverified: state.unverified }); } })),
-    h("h2", {}, w("about")), h("p", { class: "dim" }, w("version") + " 1.1.0 · KitsuStore for PC"),
+    h("h2", {}, w("about")), h("p", { class: "dim" }, w("version") + " 1.2.0 · KitsuStore for PC"),
     h("button", { class: "link", onclick: () => window.kitsu.link("https://github.com/siggmaez/KitsuneT") }, "github.com/siggmaez/KitsuneT"));
 }
 

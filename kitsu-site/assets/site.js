@@ -26,9 +26,8 @@ function frame() {
     h("a", { class: "brand", href: "index.html" }, h("img", { src: "assets/favicon.png", alt: "" }), "KitsuSite"),
     h("nav", { class: "links" }, PAGES.map(([href, label]) => h("a", { href, class: href === here ? "on" : "" }, label)))));
   document.querySelector("footer")?.replaceChildren(h("div", { class: "wrap" },
-    h("p", {}, "KitsuneT — изменённая версия MargyT, не от автора MargyT. Лицензия GPL-3.0 с дополнительными условиями автора. Исходный код: ",
-      h("a", { href: "https://github.com/siggmaez/KitsuneT-source" }, "github.com/siggmaez/KitsuneT-source"), "."),
-    h("p", {}, "Сайт не раздаёт файлы TikTok и не связан с TikTok.")));
+    h("p", {}, "KitsuStore основан на проекте @narezany и изменён, это не продукт автора оригинала. Лицензия GPL-3.0 с дополнительными условиями автора. Исходный код: ",
+      h("a", { href: "https://github.com/siggmaez/KitsuneT-source" }, "github.com/siggmaez/KitsuneT-source"), ".")));
 }
 
 async function ask(method, path, json) {

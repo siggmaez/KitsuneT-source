@@ -120,11 +120,21 @@ object RepoApps {
             if (apk != null) out.add(Release(version, beta, "", "", 0L, emptyList(), "", "", 0L, apk.optLong("size"), said,
                 apkUrl = apk.getString("browser_download_url"), apkSha256 = hashOf(apk)))
             // every patch of the release is an offer: the store takes the one made for what the person has
-            for (patch in files.filter { val n = it.optString("name").lowercase(); n.endsWith(".kpatch") || n.endsWith(".mpatch") }) {
+            for (patch in files.filter { val n = it.optString("name").lowercase(); isPatchFile(n) }) {
                 patchRelease(version, beta, said, patch, files)?.let { out.add(it) }
             }
         }
         return out
+    }
+
+    /**
+     * A patch of the phone's kind: any name ending in "patch" (.kpatch, .mpatch, .tgapatch ...), except those
+     * ending in "pcpatch", which are made for the PC store. What is inside decides whether it is a patch at all
+     * (its first entry must be patch.json), so a plain git ".patch" is left out when it is read.
+     */
+    fun isPatchFile(name: String): Boolean {
+        val n = name.lowercase()
+        return n.endsWith("patch") && !n.endsWith("pcpatch") && n.contains('.')
     }
 
     private fun hashOf(asset: JSONObject) = asset.optString("digest").removePrefix("sha256:").takeIf { it.length == 64 } ?: ""

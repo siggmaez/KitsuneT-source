@@ -100,7 +100,9 @@ def _difference(pair: Tuple[bytes, bytes]) -> Tuple[bytes, bytes, bytes]:
 
     old, new = pair
     control, difference, extra = core.diff(old, new)
-    packed = b"".join(struct.pack("<qqq", *row) for row in control)
+    # bsdiff4 1.4 hands the control tuples over already packed as <qqq; older versions as rows of numbers
+    packed = bytes(control) if isinstance(control, (bytes, bytearray)) else \
+        b"".join(struct.pack("<qqq", *row) for row in control)
     return (lzma.compress(packed, **_XZ), lzma.compress(difference, **_XZ),
             lzma.compress(extra, **_XZ))
 

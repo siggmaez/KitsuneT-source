@@ -7,17 +7,17 @@ Push (or run `npx wrangler pages deploy kitsu-site`) and the page updates.
 {
   "mods": [
     {
-      "id": "kitsunet",
-      "name": "KitsuneT",
-      "tagline": "Мод TikTok: без рекламы, со своим видом и значками",
+      "id": "example",
+      "name": "Название мода",
+      "tagline": "Одна строка о том, что это",
       "platforms": ["Android"],
       "version": "2.4.0",
-      "icon": "assets/mods/kitsunet.png",
+      "icon": "assets/mods/example.png",
       "about": "Первый абзац описания.\n\nВторой абзац, после пустой строки.",
       "features": ["Без рекламы", "Свои значки", "Плагины"],
-      "screens": ["assets/mods/kitsunet-1.png", "assets/mods/kitsunet-2.png"],
+      "screens": ["assets/mods/example-1.png", "assets/mods/example-2.png"],
       "note": "Короткое важное замечание (необязательно).",
-      "links": [{ "title": "История изменений", "url": "https://github.com/siggmaez/KitsuneT-releases/releases" }]
+      "links": [{ "title": "История изменений", "url": "https://github.com/owner/repo/releases" }]
     }
   ]
 }
@@ -25,7 +25,7 @@ Push (or run `npx wrangler pages deploy kitsu-site`) and the page updates.
 
 | field | required | meaning |
 |---|---|---|
-| `id` | yes | latin letters, digits, dashes; it is the page's address (`mods.html#kitsunet`) |
+| `id` | yes | latin letters, digits, dashes; it is the page's address (`mods.html#example`) |
 | `name` | yes | the title |
 | `tagline` | no | one line under the title and on the card |
 | `platforms` | no | small labels: `"Android"`, `"Windows"` |
@@ -37,7 +37,7 @@ Push (or run `npx wrangler pages deploy kitsu-site`) and the page updates.
 | `note` | no | highlighted box |
 | `links` | no | buttons; only `https://` addresses |
 
-Put pictures in `assets/mods/`. Do not put files made from TikTok (the mod's apk or patch) on the site: the download button
+Put pictures in `assets/mods/`. Do not put the mods' own apk or patch files on the site: the download button
 leads to the store, and links go to your own releases.
 
 `data/site.json` holds the two download links of the «Скачать» page (`links.store_android`, `links.store_pc`)

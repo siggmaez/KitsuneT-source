@@ -10,6 +10,8 @@
     sendPlugin: (bytes) => invoke("plugin_send", { bytes }),
     releases: (repo, format) => invoke("releases", { repo, format }),
     download: (url, name, sha256, size) => invoke("download", { url, name, sha256: sha256 || "", size: size || 0 }),
+    updateWithPatch: (url, sha256, size, name, original) => invoke("update_with_patch", { url, sha256: sha256 || "", size: size || 0, name, original: original ?? null }),
+    pickOriginal: () => invoke("pick_original"),
     openPath: (file) => invoke("open_path", { file }),
     showPath: (file) => invoke("show_path", { file }),
     link: (url) => invoke("open_link", { url }),
