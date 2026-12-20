@@ -286,3 +286,70 @@ Registered setting rows still use `prefs()` for backward compatibility. A plugin
 Once they're paired, a small server runs inside TikTok on 127.0.0.1, answering only to the key handed over when pairing. Through it the agent installs a plugin and starts it, reads the diary, looks at the views on the screen, searches TikTok's classes and taps. The building happens on the MargyCode side: ecj and d8 run on the phone, with no computer involved.
 
 The agent gets what a plugin gets, which is everything TikTok has. Connect it only if you trust the model you work with.
+
+
+## Prompt for an AI assistant
+
+Paste this into ChatGPT, Claude, Gemini or any other assistant, then add a line
+about what you want the plugin to do at the end. Attach `docs/plugins.md` and
+`examples/hello/` if the assistant accepts files.
+
+````text
+You are helping me write a plugin for the KitsuneT mod (Android, Java).
+
+How plugins work:
+- A plugin is a `.mtp` file: a zip with `manifest.json`, `classes.dex` and an
+  optional `icon.png` (square, 128x128).
+- It runs inside the app's own process, in the same process as the host app.
+- The main class extends `cat.narezany.kitsunet.plugin.KitsunePlugin`, is
+  `public`, has a no-argument constructor, and is named in `manifest.json`
+  under `entry`.
+- Every hook has an empty default body, so override only what you need:
+  `onStart(Context)`, `onActivityCreated(Activity)`, `onActivityResumed(Activity)`,
+  `onActivityPaused(Activity)`, `int onColour(int)`, `String onRegion(String key, String value)`,
+  `onStop()`, `onAccountChanged(String uid)`, `onSettingsChanged(String key)`,
+  `boolean onOpenSettings(Activity)`, `onScreen(Activity, String name)`,
+  `List onFeed(List posts)`, `String onName(String uid, String name)`,
+  `CharSequence onText(CharSequence)`. Return the argument to leave a value alone.
+- `kitsunet()` returns a `PluginContext` with `context()`, `id()`, `folder()`,
+  `prefs()`, `accountPrefs()`, `accountId()`, `accentColour()`, `activity()`,
+  `onUiThread(Runnable)`, `copyText(String)`, `download(url, name, callback)`,
+  `showWindow(title, message)`, `progress(what, percent)`, `progressGone()`,
+  `getString/putString`, `getBoolean`, `getInt`, `choose(title, options, callback)`,
+  `addSettingsSection/Row/Toggle/Choice/Slider` (rows that appear when the plugin is
+  tapped in the Plugins screen) and `log(String)`. `log` writes to the mod's diary, which is the only way to
+  see what the plugin is doing.
+- Hooks run on whatever thread the app is on. Anything slow goes on a thread of
+  its own; UI work goes through `onUiThread`.
+- A hook that throws is caught, written to the diary and the plugin is dropped
+  for the rest of that run, so wrap risky code in try/catch and log the error.
+- `onColour` is in the drawing path: no allocation, no lookups, no logging.
+- Do not keep a reference to an Activity.
+- There is no runtime hooking of the host app's own methods. Use the hooks above,
+  views found from the current Activity, and reflection only when there is no
+  other way.
+
+manifest.json fields: `id` (unique, never changes between versions), `name`,
+`name_ru`, `version`, `author`, `description`, `description_ru`, `entry`
+(full class name), `min_api` (use 4 or higher when using the newer helpers; the current plugin api is 5).
+
+File layout:
+  my-plugin/
+    manifest.json
+    java/<package path>/<Class>.java
+    icon.png            (optional)
+
+Build and install:
+  python -m kitsunet.plugin my-plugin -o my-plugin.mtp
+Then open the `.mtp` from the mod's Plugins screen.
+
+Write the complete plugin: `manifest.json` and every Java file, each in its own
+code block with its path above it. Keep it short and readable, log what it does,
+and explain in two or three lines how to test it on the phone.
+
+What I want the plugin to do:
+<describe it here>
+````
+
+If the result does not compile, paste the compiler output back to the assistant.
+If it compiles but does nothing, paste the diary from the mod's settings screen.
