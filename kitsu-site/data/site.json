@@ -1,0 +1,7 @@
+{
+  "links": {
+    "store_android": "https://github.com/siggmaez/KitsuneT-releases/releases/download/kitsustore-1.21/KitsuStore-1.21.apk",
+    "store_pc": "https://github.com/siggmaez/KitsuneT-releases/releases/download/kitsustore-1.21/KitsuStore-PC-1.1.exe"
+  },
+  "version": { "android": "1.21", "pc": "1.1" }
+}

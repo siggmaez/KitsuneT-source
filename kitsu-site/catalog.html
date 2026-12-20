@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Каталог — KitsuSite</title>
+<meta name="description" content="Плагины для KitsuneT и приложения для ПК и Android из KitsuStore, с отзывами.">
+<meta property="og:title" content="Каталог плагинов и приложений">
+<meta property="og:description" content="Плагины для KitsuneT и приложения для ПК и Android из KitsuStore, с отзывами.">
+<meta property="og:image" content="assets/logo.png">
+<link rel="icon" href="assets/favicon.png">
+<script src="assets/early.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"></header>
+<main><div class="wrap">
+
+<h1>Каталог</h1>
+<p class="dim">То же, что внутри магазина. Плагины работают в KitsuneT на телефоне.</p>
+<div class="chips" id="tabs"></div>
+<div class="grid" id="list"><p class="dim">Загрузка…</p></div>
+</div></main>
+<footer></footer>
+<script src="assets/site.js"></script>
+<script src="assets/motion.js"></script>
+<script>
+
+const tabs = [["plugins", "Плагины"], ["pc", "Приложения для ПК"], ["android", "Приложения для Android"]];
+let now = location.hash.slice(1) || "plugins";
+if (!tabs.some(([k]) => k === now)) now = "plugins";
+const cache = {};
+async function load(kind) {
+  if (cache[kind]) return cache[kind];
+  const path = kind === "plugins" ? "/plugins?verified=1" : "/store/catalog?platform=" + kind;
+  const got = await ask("GET", path);
+  return (cache[kind] = got);
+}
+async function draw() {
+  document.getElementById("tabs").replaceChildren(...tabs.map(([k, label]) =>
+    h("button", { class: "chip" + (k === now ? " on" : ""), onclick: () => { now = k; history.replaceState(null, "", "#" + k); draw(); } }, label)));
+  const box = document.getElementById("list");
+  box.replaceChildren(h("p", { class: "dim" }, "Загрузка…"));
+  const got = await load(now);
+  const list = now === "plugins" ? (got.plugins || []).filter((p) => p.url) : (got.apps || []);
+  if (got.error) return box.replaceChildren(h("p", { class: "err" }, "Не получилось загрузить каталог. Попробуйте позже."));
+  if (!list.length) return box.replaceChildren(h("p", { class: "dim" }, "Здесь пока пусто."));
+  box.replaceChildren(...list.map((x) => entry(now === "plugins" ? "plugin" : "app", x,
+    now === "plugins" ? null : ratingOf("app-" + x.id))));
+}
+draw();
+</script>
+</body>
+</html>

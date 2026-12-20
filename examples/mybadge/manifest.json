@@ -1,0 +1,11 @@
+{
+  "id": "kitsunet.mybadge",
+  "name": "My badge",
+  "name_ru": "Свой значок",
+  "version": "1.0",
+  "author": "NURBEK555",
+  "description": "Your photo as a badge next to your name. Only you see it; nothing is sent anywhere.",
+  "description_ru": "Твоё фото значком у ника. Видишь только ты, никуда ничего не отправляется.",
+  "entry": "cat.narezany.mybadge.MyBadge",
+  "min_api": 4
+}

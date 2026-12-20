@@ -247,6 +247,8 @@ fun HomeScreen(go: (String) -> Unit) {
                     AppRow(card, looked, open = { go("app/" + card.id) })
                 }
             }
+            if (scope == "all") item(key = "community") { CommunityApps(verified = true) }
+            if (scope == "unverified") item(key = "community-waiting") { CommunityApps(verified = false) }
             if (scope == "margy") {
                 item {
                     Card(

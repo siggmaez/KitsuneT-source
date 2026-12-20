@@ -12,8 +12,8 @@ android {
         applicationId = "cat.narezany.kitsunetstore"
         minSdk = 26
         targetSdk = 35
-        versionCode = 19
-        versionName = "1.14"
+        versionCode = 26
+        versionName = "1.21"
     }
 
     buildTypes {

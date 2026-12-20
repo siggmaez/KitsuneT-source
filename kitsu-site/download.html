@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Скачать — KitsuSite</title>
+<meta name="description" content="Скачайте магазин KitsuStore для Android или Windows.">
+<meta property="og:title" content="Скачать KitsuStore">
+<meta property="og:description" content="Скачайте магазин KitsuStore для Android или Windows.">
+<meta property="og:image" content="assets/logo.png">
+<link rel="icon" href="assets/favicon.png">
+<script src="assets/early.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"></header>
+<main><div class="wrap">
+
+<h1>Скачать магазин</h1>
+<p class="dim">KitsuStore ставит и обновляет приложения. Мод KitsuneT тоже ставится через магазин.</p>
+<div class="grid" id="cards"></div>
+<div class="notice"><b>Проверьте файл.</b> Скачивайте только отсюда или с официальной страницы релизов. Если файл прислали в чате, сверьте его хеш SHA-256 с тем, что указан на странице релиза (<a href="guide.html#hash">как это сделать</a>).</div>
+<h2>Как поставить мод</h2>
+<ol class="steps">
+  <li>Установите KitsuStore на телефон.</li>
+  <li>Откройте вкладку «KitsuStore» и найдите KitsuneT.</li>
+  <li>Нажмите «Установить». Магазин сам подберёт самый лёгкий вариант: готовый файл или небольшое обновление.</li>
+</ol>
+<p class="dim">Подробности и частые вопросы на странице <a href="guide.html">«Инструкции»</a>.</p>
+</div></main>
+<footer></footer>
+<script src="assets/site.js"></script>
+<script src="assets/motion.js"></script>
+<script>
+
+(async () => {
+  const s = await site();
+  const l = s.links || {};
+  const releases = "https://github.com/siggmaez/KitsuneT-releases/releases/latest";
+  const items = [
+    ["Android", "Файл .apk. Разрешите установку из браузера, когда Android спросит.", l.store_android || releases, "Скачать для Android"],
+    ["Windows", "Один файл .exe, ничего устанавливать не нужно. Нужен Windows 10 или 11.", l.store_pc || releases, "Скачать для Windows"],
+  ];
+  document.getElementById("cards").replaceChildren(...items.map(([t, d, u, b]) =>
+    h("div", { class: "card" }, h("h3", {}, "KitsuStore для " + t), h("p", { class: "dim" }, d),
+      s.version && t === "Android" ? h("p", { class: "small dim" }, "Версия " + s.version.android) : null,
+      s.version && t === "Windows" ? h("p", { class: "small dim" }, "Версия " + s.version.pc) : null,
+      h("a", { class: "btn", href: safe(u) }, b))));
+})();
+</script>
+</body>
+</html>

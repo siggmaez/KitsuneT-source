@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KitsuSite — мод KitsuneT и магазин KitsuStore</title>
+<meta name="description" content="KitsuneT: мод для TikTok и магазин KitsuStore для Android и ПК: плагины, приложения, отзывы, обновления.">
+<meta property="og:title" content="KitsuSite — мод KitsuneT и магазин KitsuStore">
+<meta property="og:description" content="KitsuneT: мод для TikTok и магазин KitsuStore для Android и ПК: плагины, приложения, отзывы, обновления.">
+<meta property="og:image" content="assets/logo.png">
+<link rel="icon" href="assets/favicon.png">
+<script src="assets/early.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"></header>
+<main><div class="wrap">
+
+<section class="hero">
+  <div>
+    <h1>KitsuSite</h1>
+    <p>Всё о моде KitsuneT и магазине KitsuStore в одном месте: плагины, приложения для ПК и Android, отзывы и обновления.</p>
+    <div class="row"><a class="btn" href="download.html">Скачать магазин</a><a class="btn alt" href="catalog.html">Открыть каталог</a></div>
+  </div>
+  <img src="assets/logo.png" alt="Лиса KitsuneT">
+</section>
+<h2>Что здесь есть</h2>
+<div class="grid">
+  <a class="card lift" href="download.html"><h3>Магазин KitsuStore</h3><p class="dim">Для Android и Windows. Ставит приложения и обновляет их.</p></a>
+  <a class="card lift" href="catalog.html"><h3>Каталог</h3><p class="dim">Плагины для мода и приложения. С оценками людей.</p></a>
+  <a class="card lift" href="mods.html"><h3>Обзор модов</h3><p class="dim">Что умеет каждый мод и чем он отличается.</p></a>
+  <a class="card lift" href="guide.html"><h3>Инструкции</h3><p class="dim">Как установить, обновить и выложить своё.</p></a>
+</div>
+<h2>Свежие плагины</h2>
+<div class="grid" id="fresh"><p class="dim">Загрузка…</p></div>
+</div></main>
+<footer></footer>
+<script src="assets/site.js"></script>
+<script src="assets/motion.js"></script>
+<script>
+
+(async () => {
+  const got = await ask("GET", "/plugins?verified=1");
+  const box = document.getElementById("fresh");
+  const list = (got.plugins || []).slice(0, 6);
+  if (got.error || !list.length) return box.replaceChildren(h("p", { class: "dim" }, got.error ? "Не получилось загрузить каталог." : "Пока пусто."));
+  box.replaceChildren(...list.map((p) => entry("plugin", p)));
+})();
+</script>
+</body>
+</html>

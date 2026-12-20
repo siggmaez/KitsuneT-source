@@ -37,6 +37,8 @@ data class Mod(
     val ownPackage: Boolean = false,
     /** How the installed version is told: "meta" (MargyT's own mark), "hash" (the apk's bytes), "version" (versionName). */
     val detect: String = if (ownPackage) "hash" else "meta",
+    /** The repository an app of the community is read from, or "" for the mods of the catalogue. */
+    val repo: String = "",
 ) {
     /** The newest release this person may have: betas only if they asked for them. */
     fun latest(beta: Boolean): Release? =

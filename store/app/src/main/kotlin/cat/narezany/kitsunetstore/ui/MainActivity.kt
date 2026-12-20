@@ -83,7 +83,10 @@ class MainActivity : ComponentActivity() {
                         val which = shown.substringAfter('/', "")
                         when (what) {
                             "" -> HomeScreen(go)
-                            "settings" -> SettingsScreen(back, go)
+                            "settings" -> SettingsScreen(back, go)
+                            "account" -> AccountScreen(go, back)
+                            "submit" -> SubmitScreen(back)
+                            "admin" -> AdminScreen(back)
                             "app" -> AppScreen(which.toInt(), go, back)
                             "user" -> ProfileScreen(which, go, back)
                             "search" -> SearchScreen(go, back)

@@ -12,3 +12,12 @@ OWNER_UID = "7530386370533180421,7699030301415310356"
 binding = "DB"
 database_name = "kitsunet-badges"
 database_id = "81292358-dc8f-41d4-94fe-a7a38e9d8bab"
+
+# KitsuStore sign-ins (tg.js), apart from the mod's data
+[[d1_databases]]
+binding = "AUTH_DB"
+database_name = "kitsustore-auth"
+database_id = "6f07a5e6-57bb-46cb-96d4-5e5463adb930"
+
+[triggers]
+crons = ["*/30 * * * *"]

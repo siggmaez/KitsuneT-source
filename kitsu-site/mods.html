@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Моды — KitsuSite</title>
+<meta name="description" content="Обзор модов: что умеет каждый, версии, скриншоты и ссылки.">
+<meta property="og:title" content="Моды — KitsuSite">
+<meta property="og:description" content="Обзор модов: что умеет каждый, версии, скриншоты и ссылки.">
+<meta property="og:image" content="assets/logo.png">
+<link rel="icon" href="assets/favicon.png">
+<script src="assets/early.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"></header>
+<main><div class="wrap">
+
+
+<h1>Моды</h1>
+<p class="dim">Что умеет каждый мод. Сами файлы ставятся через магазин.</p>
+<div class="grid" id="list"><p class="dim">Загрузка…</p></div>
+<div id="one"></div>
+</div></main>
+<footer></footer>
+<script src="assets/site.js"></script>
+<script src="assets/motion.js"></script>
+<script>
+
+// the mods come from data/mods.json: the format is in MODS-FORMAT.md
+(async () => {
+  let mods = [];
+  try { mods = (await (await fetch("data/mods.json", { cache: "no-cache" })).json()).mods || []; } catch { /* none yet */ }
+  const list = document.getElementById("list"), one = document.getElementById("one");
+  const icon = (m) => (m.icon ? h("img", { class: "ic", src: m.icon, alt: "", loading: "lazy" }) : h("div", { class: "ic letter" }, m.name[0].toUpperCase()));
+  const detail = (m) => h("section", { class: "card" },
+    h("a", { href: "#" }, "← Все моды"), h("div", { class: "row" }, icon(m), h("div", {}, h("h1", {}, m.name), h("p", { class: "dim" }, m.tagline || ""))),
+    h("div", {}, (m.platforms || []).map((p) => h("span", { class: "tag" }, p)), m.version ? h("span", { class: "tag" }, "версия " + m.version) : null),
+    ...(m.about || "").split("\n\n").filter(Boolean).map((t) => h("p", {}, t)),
+    (m.features || []).length ? h("div", {}, h("h2", {}, "Возможности"), h("ul", {}, m.features.map((f) => h("li", {}, f)))) : null,
+    ...(m.screens || []).map((s) => h("img", { class: "shot", src: s, alt: "", loading: "lazy" })),
+    m.note ? h("div", { class: "notice" }, m.note) : null,
+    h("div", { class: "row" }, ...(m.links || []).map((l) => h("a", { class: "btn small", href: safe(l.url) }, l.title)),
+      h("a", { class: "btn small alt", href: "download.html" }, "Как установить")));
+  function route() {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const m = mods.find((x) => x.id === id);
+    list.hidden = !!m; one.replaceChildren(m ? detail(m) : "");
+  }
+  if (!mods.length) list.replaceChildren(h("p", { class: "dim" }, "Обзор модов скоро появится."));
+  else list.replaceChildren(...mods.map((m) => h("a", { class: "card lift", href: "#" + encodeURIComponent(m.id) },
+    icon(m), h("h3", {}, m.name), h("p", { class: "dim" }, m.tagline || ""),
+    h("div", {}, (m.platforms || []).map((p) => h("span", { class: "tag" }, p))))));
+  addEventListener("hashchange", route);
+  route();
+})();
+</script>
+</body>
+</html>

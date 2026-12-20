@@ -65,7 +65,7 @@ object Engine {
         File(room(context), "original/${release.baseSha256}.apk")
 
     private fun patch(context: Context, release: Release) =
-        File(room(context), "patch/${release.patchSha256}.mpatch")
+        File(room(context), "patch/${release.patchSha256.ifEmpty { release.baseSha256.take(16) + "-" + release.version + "-" + release.patchSize }}.mpatch")
 
     fun made(context: Context, mod: Mod, release: Release) =
         File(room(context), "made/${mod.id}-${release.version}.apk")
@@ -96,7 +96,13 @@ object Engine {
             ?: (if (cat.narezany.kitsunetstore.data.Store.isUpdate(given))
                 offers.firstOrNull { !it.whole && !cat.narezany.kitsunetstore.data.Store.isUpdate(it) } ?: offers.firstOrNull { it.whole }
             else null)
-            ?: given
+            ?: given.let { picked ->
+                // an app from a repository: a patch whose original is not on the phone, while the same
+                // release has the finished apk, would only send the person looking for a file
+                if (mod.id.startsWith("app-") && !picked.whole && !original(app, picked).exists())
+                    offers.firstOrNull { it.whole } ?: picked
+                else picked
+            }
         val ready = made(app, mod, release)
         if (ready.exists() && ready.length() == release.resultSize) {
             flow.value = State.Ready(mod, release, ready)
@@ -205,7 +211,8 @@ object Engine {
                 Net.file(release.apkUrl, out, release.resultSize, { stop }) { done, of ->
                     flow.value = State.Working(mod, release, Stage.APK, done, of)
                 }
-                if (Patch.sha256(out, { stop }) != release.apkSha256) {
+                // a repository on a host that does not say the hash gives an apk that is checked only by the connection
+                if (release.apkSha256.isNotEmpty() && Patch.sha256(out, { stop }) != release.apkSha256) {
                     out.delete()
                     throw Patch.Refused("the apk did not arrive whole")
                 }
@@ -241,7 +248,12 @@ object Engine {
                     Net.file(release.patchUrl, patch, release.patchSize, { stop }) { done, _ ->
                         flow.value = State.Working(mod, release, Stage.PATCH, done, release.patchSize)
                     }
-                    if (Patch.sha256(patch, { stop }) != release.patchSha256) {
+                    // the patch checks its own result against the hash inside it, so a missing one is no loss
+                    if (release.patchSha256.isEmpty() && release.patchSize > 0 && patch.length() != release.patchSize) {
+                        patch.delete()
+                        throw Patch.Refused("the patch did not arrive whole")
+                    }
+                    if (release.patchSha256.isNotEmpty() && Patch.sha256(patch, { stop }) != release.patchSha256) {
                         patch.delete()
                         throw Patch.Refused("the patch did not arrive whole")
                     }

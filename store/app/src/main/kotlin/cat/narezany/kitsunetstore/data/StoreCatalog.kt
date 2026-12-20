@@ -46,6 +46,9 @@ object Store {
 
     fun refreshMe(context: Context) {}
 
+    /** The catalogue is read again next time it is asked for: an app was added or taken away. */
+    fun invalidate() { mods = null }
+
     /** Nothing here talks to a server any more. */
     fun request(context: Context, method: String, path: String, body: JSONObject? = null): JSONObject =
         throw Failure("KitsuStore работает без сервера", 0)
@@ -92,7 +95,7 @@ object Store {
     }
 
     /** The catalogue, read once and kept for the rest of this run of the app. */
-    private fun catalog(): List<Mod> {
+    private fun catalog(context: Context): List<Mod> {
         mods?.let { return it }
         // the catalogue file is optional: its repository may be private (GitHub answers 404 to
         // everybody else), and KitsuneT itself comes from the public releases repository anyway
@@ -101,7 +104,8 @@ object Store {
         } catch (failed: Exception) {
             emptyList()
         }
-        val parsed = withReleases(listed)
+        // apps the admins (and, once approved, anybody) added: their versions come from their repositories
+        val parsed = withReleases(listed) + try { RepoApps.load(context) } catch (failed: Exception) { emptyList() }
         if (parsed.isEmpty()) throw Failure("ни каталог, ни релизы KitsuneT сейчас не читаются", 0)
         mods = parsed
         return parsed
@@ -267,13 +271,13 @@ object Store {
 
     fun apps(context: Context, scope: String, query: String): List<AppCard> {
         val q = query.trim().lowercase()
-        return catalog().mapIndexed { i, m -> card(i + 1, m) }.filter { c ->
+        return catalog(context).mapIndexed { i, m -> card(i + 1, m) }.filter { c ->
             q.isEmpty() || c.name.lowercase().contains(q) || c.summary.lowercase().contains(q)
         }
     }
 
     fun app(context: Context, id: Int): AppFull {
-        val m = catalog().getOrNull(id - 1) ?: throw Failure("нет такого приложения", 404)
+        val m = catalog(context).getOrNull(id - 1) ?: throw Failure("нет такого приложения", 404)
         val c = card(id, m)
         // of two offers of the same version, the patch goes first when the original it needs is
         // already kept on the phone, or when the mod is installed already (an update: the original
@@ -289,7 +293,8 @@ object Store {
                 // an update made for another version than the one installed: of no use here
                 isUpdate(r) -> 9
                 !r.whole && cat.narezany.kitsunetstore.work.Engine.original(context, r).exists() -> 0
-                !r.whole && installed -> 0
+                // only KitsuneT's installed mod says the person already went the patch's way
+                !r.whole && installed && m.repo.isEmpty() -> 0
                 r.whole -> 1
                 else -> 2
             }
@@ -299,8 +304,8 @@ object Store {
         }
         val description = c.summary
         return AppFull(
-            card = c, description = description, git = "https://github.com/siggmaez/KitsuneT",
-            license = "GPL-3.0-or-later", detect = "meta", note = "", canEdit = false,
+            card = c, description = description, git = m.repo.ifEmpty { "https://github.com/siggmaez/KitsuneT" },
+            license = if (m.repo.isEmpty()) "GPL-3.0-or-later" else "", detect = if (m.repo.isEmpty()) "meta" else "version", note = "", canEdit = false,
             releases = releases, myRating = 0, descriptionTr = m.about, buttons = emptyList(), myReview = null,
         )
     }

@@ -35,10 +35,25 @@ sealed class Installed {
         /** [wait]: off the main thread, where reading a whole apk to know it is no trouble. */
         fun of(context: Context, mod: Mod, wait: Boolean = false): Installed {
             val manager = context.packageManager
+            if (mod.packageName.isEmpty()) return Nothing
             val info = try {
                 manager.getApplicationInfo(mod.packageName, PackageManager.GET_META_DATA)
             } catch (missing: PackageManager.NameNotFoundException) {
                 return Nothing
+            }
+            // An app from a repository is versioned by its release tags, and its apk may say something
+            // else altogether (a YouTube mod says YouTube's version). So the installed apk is matched
+            // against the releases' own apks first. By the id: the screens' copy of a mod has no repo.
+            if (mod.id.startsWith("app-")) {
+                val length = File(info.sourceDir).length()
+                val same = mod.releases.filter { it.resultSize == length }
+                var found = same.map { it.version }.distinct().singleOrNull()
+                if (found == null && same.isNotEmpty()) {
+                    val updated = try { manager.getPackageInfo(mod.packageName, 0).lastUpdateTime } catch (gone: Exception) { 0L }
+                    val hash = ApkHashes.of(context, info.sourceDir, updated, wait) ?: return Ours(null, sure = false)
+                    found = same.firstOrNull { it.apkSha256 == hash }?.version
+                }
+                if (found != null) return Ours(found)
             }
             if (mod.detect == "version") {
                 // an app from the store at large says its version the usual way

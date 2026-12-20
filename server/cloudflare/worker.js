@@ -18,8 +18,11 @@ import { handleClip } from "./clips.js";
 import { handleRoom } from "./rooms.js";
 import { carries, readProfile } from "./proof.js";
 import { handlePlugins } from "./plugins.js";
-import { handleEconomy } from "./economy.js";
+import { handleEconomy, isAdmin } from "./economy.js";
+import { handleTg } from "./tg.js";
+import { handleStore, storeIcon } from "./community.js";
 import { handleQuiet } from "./quiet.js";
+import { notifyUpdates } from "./bot.js";
 
 const EARNABLE = new Set(["novice", "night", "pioneer", "tracker", "hoarder", "nine", ""]);
 const SAME_UID_EVERY_MS = 30 * 1000;
@@ -79,7 +82,12 @@ async function body(request) {
   }
 }
 
-export default {
+const worker = {
+  // the bot looks for new versions of what people subscribed to (wrangler.toml: [triggers])
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(notifyUpdates(env, Date.now()));
+  },
+
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, "");
@@ -118,6 +126,18 @@ export default {
     }
 
     // ---------------------------------------------------------- name gradients (gradient.js)
+    if (request.method === "GET" && path.startsWith("/store/icon/")) {
+      const picture = await storeIcon(env, path);
+      return picture || json({ error: "no such picture" }, 404);
+    }
+    if (path.startsWith("/store/")) {
+      const [status, said] = await handleStore(request, env, path, now, handlePlugins);
+      return json(said, status);
+    }
+    if (path.startsWith("/tg/") || path === "/admin/tg/setup") {
+      const [status, said] = await handleTg(request, env, path, now, isAdmin(request, env));
+      return json(said, status);
+    }
     if (path === "/sb" || path.startsWith("/sb/")) {
       const answer = await handleSponsor(request, env, path, now);
       if (answer) return answer;
@@ -325,5 +345,25 @@ export default {
     }
 
     return json({ error: "not found" }, 404);
+  },
+};
+
+// The public website (a Pages site of its own) reads the catalogues from the browser: these answers, and only
+// these, may be read from any page. Nothing here is private, and no answer depends on who asks.
+const OPEN_TO_PAGES = new Set(["/plugins", "/store/catalog", "/store/reviews", "/store/releases"]);
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-headers": "content-type", "access-control-max-age": "86400" };
+
+export default {
+  scheduled: worker.scheduled,
+  async fetch(request, env, ctx) {
+    const path = new URL(request.url).pathname.replace(/\/+$/, "");
+    const open = OPEN_TO_PAGES.has(path) && (request.method === "OPTIONS" || request.method === "GET" || path === "/store/reviews");
+    if (open && request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+    const answer = await worker.fetch(request, env, ctx);
+    if (!open) return answer;
+    const out = new Response(answer.body, answer);
+    for (const [k, v] of Object.entries(CORS)) out.headers.set(k, v);
+    return out;
   },
 };

@@ -59,6 +59,7 @@ import cat.narezany.kitsunetstore.data.Store
 import androidx.compose.material.icons.rounded.GppMaybe
 import androidx.compose.material.icons.rounded.AccountCircle
 import cat.narezany.kitsunetstore.work.Engine
+import cat.narezany.kitsunetstore.data.TgAuth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -77,6 +78,8 @@ fun SettingsScreen(back: () -> Unit, go: (String) -> Unit) {
     var kept by remember { mutableStateOf(0L) }
     val me by Store.me.collectAsStateWithLifecycle()
     var checked by remember { mutableStateOf(false) }
+    val telegram by TgAuth.who.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { TgAuth.load(context) }
 
     val ownPatch = ownPatchHost()
     LaunchedEffect(Unit) { kept = withContext(Dispatchers.IO) { Engine.kept(context) } }
@@ -141,10 +144,10 @@ fun SettingsScreen(back: () -> Unit, go: (String) -> Unit) {
             }
 
             Group(words.account) {
-                val who = me
+                val who = telegram
                 row(Icons.Rounded.AccountCircle,
-                    who?.person?.display ?: words.t("Войти или создать аккаунт", "Увійти або створити акаунт", "Sign in or sign up"),
-                    if (who == null) null else "@" + who.person.nick + if (who.supporter) " · " + words.supporterYes else "",
+                    who?.name ?: words.t("Войти через Telegram", "Увійти через Telegram", "Sign in with Telegram"),
+                    who?.username?.takeIf { it.isNotEmpty() }?.let { "@$it" },
                     pressed = { go("account") })
             }
 

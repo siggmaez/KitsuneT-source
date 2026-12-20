@@ -135,8 +135,12 @@ def _javac(android_jar: str, extra_classpath, out_dir: str, files) -> None:
         android_jar + os.pathsep + extra_classpath
     # -proc:none: a plugin's folder is somebody else's, and compiling it must
     # not run anything that came with it
+    # hundreds of files do not fit on a Windows command line, so they are listed in one
+    listing = out_dir + ".sources"
+    with open(listing, "w", encoding="utf-8") as handle:
+        handle.write("".join('"%s"\n' % name.replace("\\", "/") for name in files))
     _run(["javac", "-nowarn", "-Xlint:-options", "-proc:none", "-encoding", "UTF-8",
-          "-cp", classpath, "--release", "17", "-d", out_dir] + list(files))
+          "-cp", classpath, "--release", "17", "-d", out_dir, "@" + listing])
 
 
 def _run(command: list) -> None:
